@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>Video Player</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;590;700&amp;display=swap" rel="stylesheet">
+  <style>
+        :root {
+            /* Apple-style true black + elevated grays */
+            --bg: #000000;
+            --bg-elevated: #0c0c0e;
+            --surface: #1c1c1e;
+            --surface-hover: #2c2c2e;
+            --surface-pressed: #3a3a3c;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.14);
+            --separator: rgba(84, 84, 88, 0.36);
+
+            /* Text — iOS hierarchy */
+            --text: #ffffff;
+            --text-secondary: rgba(235, 235, 245, 0.60);
+            --text-tertiary: rgba(235, 235, 245, 0.30);
+
+            /* System blue accent */
+            --accent: #0a84ff;
+            --accent-hover: #409cff;
+            --accent-pressed: #0070e0;
+            --accent-soft: rgba(10, 132, 255, 0.16);
+            --accent-ring: rgba(10, 132, 255, 0.45);
+
+            /* Semantic (iOS system colors) */
+            --success: #30d158;
+            --danger: #ff453a;
+
+            /* Scale */
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 18px;
+            --radius-full: 999px;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.6);
+            --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.7);
+
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --duration: 220ms;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            font-size: 17px;
+            line-height: 1.47;
+            letter-spacing: -0.011em;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--accent-ring);
+            outline-offset: 2px;
+            border-radius: var(--radius-sm);
+        }
+
+        .container {
+            width: 100%;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+            padding-top: calc(24px + env(safe-area-inset-top));
+        }
+
+        .video-wrapper {
+            width: min(960px, 100%);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Folder Buttons */
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .folder-btn {
+            text-decoration: none;
+            color: var(--text);
+            padding: 11px 18px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9375rem;
+            font-weight: 590;
+            letter-spacing: -0.014em;
+            min-height: 44px;
+            cursor: pointer;
+            transition: background var(--duration) var(--ease-out),
+                border-color var(--duration) var(--ease-out),
+                transform 120ms var(--ease-spring);
+        }
+
+        .folder-btn:hover {
+            background: var(--surface-hover);
+            border-color: var(--border-strong);
+        }
+
+        .folder-btn:active {
+            background: var(--surface-pressed);
+            transform: scale(0.97);
+        }
+
+        .folder-btn .icon {
+            width: 17px;
+            height: 17px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        /* Video */
+        .video-shell {
+            position: relative;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #000;
+            box-shadow: var(--shadow-lg);
+            aspect-ratio: 16 / 9;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            outline: none;
+            background: #000;
+        }
+
+        /* Notice Ticker */
+        .notice-ticker {
+            position: relative;
+            overflow: hidden;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+                    mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+        }
+
+        .notice-track {
+            display: flex;
+            align-items: center;
+            width: max-content;
+            gap: 48px;
+            padding: 12px 0;
+            animation: ticker 18s linear infinite;
+        }
+
+        .notice-text {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 16px;
+            white-space: nowrap;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            letter-spacing: -0.014em;
+        }
+
+        .notice-text .icon {
+            width: 15px;
+            height: 15px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        @keyframes ticker {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+
+        /* Floating Buttons — Apple-style frosted glass */
+        .fab {
+            position: fixed;
+            right: 20px;
+            z-index: 100;
+            text-decoration: none;
+            font-weight: 590;
+            font-size: 0.9375rem;
+            letter-spacing: -0.014em;
+            padding: 12px 18px;
+            border-radius: var(--radius-full);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            color: #fff;
+            background: rgba(28, 28, 30, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            transition: transform 180ms var(--ease-spring),
+                background var(--duration) var(--ease-out),
+                box-shadow var(--duration) var(--ease-out);
+            box-shadow: var(--shadow-md);
+        }
+
+        .fab .icon {
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+        }
+
+        .fab:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .fab:active {
+            transform: scale(0.96);
+        }
+
+        .fab-telegram {
+            bottom: calc(20px + env(safe-area-inset-bottom));
+        }
+
+        .fab-telegram .icon {
+            color: #229ED9;
+        }
+
+        .fab-whatsapp {
+            bottom: calc(76px + env(safe-area-inset-bottom));
+        }
+
+        .fab-whatsapp .icon {
+            color: #25D366;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+            }
+
+            .video-wrapper {
+                gap: 12px;
+            }
+
+            .folder-btn {
+                font-size: 0.875rem;
+                padding: 10px 16px;
+            }
+
+            .fab {
+                right: 16px;
+                padding: 11px 16px;
+                font-size: 0.875rem;
+            }
+
+            .fab-telegram {
+                bottom: calc(16px + env(safe-area-inset-bottom));
+            }
+
+            .fab-whatsapp {
+                bottom: calc(70px + env(safe-area-inset-bottom));
+            }
+        }
+
+        @media (max-width: 380px) {
+            .button-group {
+                gap: 6px;
+            }
+
+            .folder-btn {
+                flex: 1 1 auto;
+                justify-content: center;
+                min-width: 0;
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+
+            .notice-track {
+                animation: none;
+                justify-content: center;
+            }
+        }
+    </style>
+ </head>
+ <body>
+  <!-- SVG icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+   <defs>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+    </symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="currentColor">
+     <path d="M19.5 12.572 12 20l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572Z" />
+    </symbol>
+    <symbol id="i-telegram" viewBox="0 0 24 24" fill="currentColor">
+     <path d="M21.198 2.433a2.242 2.242 0 0 0-1.022.215l-16.5 7.5a2.25 2.25 0 0 0 .126 4.073l3.9 1.205 2.306 6.146a2.25 2.25 0 0 0 3.679.838l2.434-2.434 4.305 3.176a2.25 2.25 0 0 0 3.564-1.366l3-15a2.25 2.25 0 0 0-2.792-2.353Z" />
+    </symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24" fill="currentColor">
+     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0 0 20.465 3.488" />
+    </symbol>
+   </defs>
+  </svg>
+  <div class="container">
+   <main class="video-wrapper">
+    <nav class="button-group" aria-label="Folder">
+     <a href="https://crn77.com/4/9962021" class="folder-btn"> 
+      <svg class="icon" aria-hidden="true">
+       <use href="#i-folder" />
+      </svg> SMP 
+     </a> <a href="https://crn77.com/4/9962021" class="folder-btn"> 
+      <svg class="icon" aria-hidden="true">
+       <use href="#i-folder" />
+      </svg> Bocil 
+     </a> <a href="https://crn77.com/4/9962021" class="folder-btn"> 
+      <svg class="icon" aria-hidden="true">
+       <use href="#i-folder" />
+      </svg> SMA 
+     </a>
+    </nav>
+    <section class="video-shell" aria-label="Pemutar video">
+     <video id="videoPlayer" controls playsinline preload="metadata">
+      <source src="https://cdn2.videy.co/V4m3fIr81.mp4" type="video/mp4"> Browser Anda tidak mendukung tag video.
+     </video>
+    </section>
+    <section class="notice-ticker" aria-label="Pengumuman channel">
+     <div class="notice-track">
+      <span class="notice-text"> 
+       <svg class="icon" aria-hidden="true">
+        <use href="#i-heart" />
+       </svg> Jangan lupa ikuti channel sayang 
+      </span> <span class="notice-text"> 
+       <svg class="icon" aria-hidden="true">
+        <use href="#i-heart" />
+       </svg> Jangan lupa ikuti channel sayang 
+      </span> <span class="notice-text"> 
+       <svg class="icon" aria-hidden="true">
+        <use href="#i-heart" />
+       </svg> Jangan lupa ikuti channel sayang 
+      </span> <span class="notice-text"> 
+       <svg class="icon" aria-hidden="true">
+        <use href="#i-heart" />
+       </svg> Jangan lupa ikuti channel sayang 
+      </span>
+     </div>
+    </section>
+   </main>
+  </div>
+  <a href="https://t.me/asupan_pusatku" target="_blank" rel="noopener" class="fab fab-telegram" aria-label="Join Telegram channel"> 
+   <svg class="icon" aria-hidden="true">
+    <use href="#i-telegram" />
+   </svg> Join Now 
+  </a>
+  <script>
+        const video = document.getElementById('videoPlayer');
+
+        let ad1Opened = false;
+        let ad2Opened = false;
+        let ad3Opened = false;
+
+        const iklan_1 = "https://crn77.com/4/9962021";
+        const iklan_2 = "https://crn77.com/4/9962021";
+        const iklan_3 = "https://crn77.com/4/9962021";
+
+        video.addEventListener('play', () => {
+            if (!ad1Opened) {
+                ad1Opened = true;
+                window.open(iklan_1, '_blank');
+            }
+        }, { once: true });
+
+        video.addEventListener('timeupdate', () => {
+            const seconds = video.currentTime;
+            if (seconds >= 8 && !ad2Opened) {
+                ad2Opened = true;
+                window.open(iklan_2, '_blank');
+            }
+            if (seconds >= 10 && !ad3Opened) {
+                ad3Opened = true;
+                window.open(iklan_3, '_blank');
+            }
+        });
+    </script>
+  <!-- Histats.com  START  (aync)-->
+  <script type="text/javascript">var _Hasync= _Hasync|| [];
+_Hasync.push(['Histats.start', '1,5027904,4,0,0,0,00010000']);
+_Hasync.push(['Histats.fasi', '1']);
+_Hasync.push(['Histats.track_hits', '']);
+(function() {
+var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+hs.src = ('//s10.histats.com/js15_as.js');
+(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+})();</script>
+  <noscript>
+   <a href="/" target="_blank"><img src="//sstatic1.histats.com/0.gif?5027904&amp;101" alt="site stats" border="0"></a>
+  </noscript>
+  <!-- Histats.com  END  -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;4a8c1554bfdd429c9a3b157afd3741cd&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}" crossorigin="anonymous"></script>
+ </body>
+</html>
